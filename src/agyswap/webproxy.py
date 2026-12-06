@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import sqlite3
+import urllib.request
 from pathlib import Path
 
+from agyswap.errors import AgyswapError
 from agyswap.output import format_age
 from agyswap.printer import dimmed, muted
 
@@ -142,3 +145,101 @@ def lines(data: dict, now: float) -> list[str]:
     for i, row in enumerate(rows):
         out.append(f"  {dimmed('└' if i == len(rows) - 1 else '├')} {muted(row)}")
     return out
+
+
+# ---------- run --via proxy ----------
+DEFAULT_MODEL = "gemini-4-neon"  # agy's own default model name does not exist on the proxy
+_SUFFIX = re.compile(r"-(xhigh|high|medium|low)$")
+_FIX = "start the proxy (its setup script is in the proxy folder), or run without --via proxy"
+
+
+class ProxyUnavailable(AgyswapError):
+    pass
+
+
+def _base_url() -> tuple[str, str]:
+    """(http://host:port, host:port) from the proxy's config.json; raises ProxyUnavailable when no proxy is installed."""
+    base = proxy_dir()
+    cfg_path = base / "config.json" if base else None
+    if cfg_path is None or not cfg_path.is_file():
+        raise ProxyUnavailable(f"no web proxy installed (looked for config.json in {base or 'AGYSWAP_WEBPROXY_DIR'}); {_FIX}")
+    try:
+        raw = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
+        cfg = raw if isinstance(raw, dict) else {}
+        hostport = f"{cfg.get('host') or '127.0.0.1'}:{int(cfg.get('port') or 8083)}"
+    except (OSError, ValueError, TypeError) as e:
+        raise ProxyUnavailable(f"the web proxy's config.json is unreadable ({type(e).__name__}); {_FIX}") from e
+    return f"http://{hostport}", hostport
+
+
+def read_api_key() -> str:
+    base = proxy_dir()
+    try:
+        key = (base / "api-key.txt").read_text(encoding="utf-8-sig").strip()
+    except (OSError, TypeError, ValueError):
+        key = ""
+    if not key:
+        raise ProxyUnavailable(f"the web proxy's api-key.txt is missing or empty in {base}; run the proxy's setup script to create it")
+    return key
+
+
+def health_check(url: str, key: str) -> None:
+    req = urllib.request.Request(f"{url}/v1/models", headers={"Authorization": f"Bearer {key}"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            resp.read(1)
+    except Exception as e:  # URLError, HTTPError, timeouts, OSError; the message never holds the key
+        raise ProxyUnavailable(f"the web proxy at {url} did not answer GET /v1/models ({type(e).__name__}: {_trim(e)}); {_FIX}") from e
+
+
+def _flag_value(args: list[str], flag: str) -> tuple[int, str] | None:
+    """(index of the flag, value) for `flag X` or `flag=X`."""
+    for i, a in enumerate(args):
+        if a == flag and i + 1 < len(args):
+            return i, args[i + 1]
+        if a.startswith(flag + "="):
+            return i, a.split("=", 1)[1]
+    return None
+
+
+def rewrite_args(agy_args: list[str]) -> tuple[list[str], str]:
+    """agy's arguments for the proxy and the model used: modelProvider merged into --settings, the intensity suffix dropped from --model."""
+    args = list(agy_args)
+    found = _flag_value(args, "--settings")
+    if found:
+        i, value = found
+        try:
+            cfg = json.loads(value)
+        except ValueError as e:
+            raise AgyswapError(f"--settings is not valid JSON, so --via proxy cannot add modelProvider: {e}") from e
+        if not isinstance(cfg, dict):
+            raise AgyswapError("--settings must be a JSON object for --via proxy to add modelProvider")
+        cfg["modelProvider"] = "gemini"
+        if args[i].startswith("--settings="):
+            args[i] = f"--settings={json.dumps(cfg)}"
+        else:
+            args[i + 1] = json.dumps(cfg)
+    else:
+        args += ["--settings", json.dumps({"modelProvider": "gemini"})]
+    found = _flag_value(args, "--model")
+    if found:
+        i, value = found
+        model = _SUFFIX.sub("", value)
+        if args[i].startswith("--model="):
+            args[i] = f"--model={model}"
+        else:
+            args[i + 1] = model
+    else:
+        model = DEFAULT_MODEL
+        args += ["--model", model]
+    return args, model
+
+
+def prepare_run(agy_args: list[str], env: dict) -> tuple[list[str], dict, str]:
+    """Check the proxy answers, then return (agy args, env with the proxy variables, info line). Raises ProxyUnavailable."""
+    url, hostport = _base_url()
+    key = read_api_key()
+    health_check(url, key)
+    args, model = rewrite_args(agy_args)
+    return (args, {**env, "GEMINI_API_KEY": key, "GOOGLE_GEMINI_BASE_URL": url},
+            f"running via the local web proxy ({hostport}, model {model})")

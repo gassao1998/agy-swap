@@ -61,6 +61,7 @@ Commands:
   %(prog)s run <num|email|alias> [-- ...]  run agy as an account, this terminal only
   %(prog)s run                        run the current dir's mapped account
   %(prog)s run --auto [-- ...]        run with an account that has quota for this call's model
+  %(prog)s run --via proxy|auto [-- ...]  run through the local web proxy (auto: only when no account has quota, implies --auto)
   %(prog)s map <num|email|alias> [path]  map a directory to an account
   %(prog)s map                        list directory mappings
   %(prog)s unmap [path]               remove a directory mapping
@@ -150,6 +151,9 @@ def build_run_parser() -> argparse.ArgumentParser:
     p.add_argument("--auto", action="store_true",
                    help="Start from the given, mapped or active account; when the model class this call uses (from agy's --model) has no "
                         "quota left there, run with the next account that has some. Never switches globally")
+    p.add_argument("--via", choices=("agy", "proxy", "auto"), default="agy",
+                   help="agy (default): agy's own login. proxy: run agy through the local gemini-web2api proxy, this terminal only. "
+                        "auto: choose the account as --auto does (implies it), and use the proxy only when no account has quota left")
     return p
 
 
@@ -431,7 +435,7 @@ def _run_command(argv: list[str]) -> int:
     from agyswap import run
 
     try:
-        return run.run(args.account, tail, auto=args.auto, require_session=args.require_session,
+        return run.run(args.account, tail, auto=args.auto, via=args.via, require_session=args.require_session,
                        share_history=args.share_history)
     except AgyswapError as e:
         error(f"agyswap: {e}")

@@ -27,6 +27,12 @@
   `gemini-4-argon-*` also checks the Argon limit, anything else the Gemini class) has no quota left, runs with the
   next account that has some. It reads the shared usage cache and queries only accounts that are due, one at a
   time; it never switches globally.
+- `run --via agy|proxy|auto`: `proxy` runs agy through a local gemini-web2api proxy for this terminal only (sets
+  `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`, adds `modelProvider` to `--settings`, strips the intensity suffix
+  from `--model`, defaults to `gemini-4-neon`) after a `GET /v1/models` check, and stops with an error when the
+  proxy is unavailable. `auto` implies `--auto` and uses the proxy only when no account has quota left, warning and
+  running the start account when the proxy is unavailable. The default `agy` is unchanged. `pick_auto` now also
+  returns whether an account had quota.
 - `map <num|email|alias> [PATH]`, `map` (list) and `unmap [PATH]`.
 - `list` and `list --json` show an optional "Web proxy" section (`web_proxy` in JSON, omitted when absent) for a
   local gemini-web2api proxy found in `%LOCALAPPDATA%\gemini-web2api` or `AGYSWAP_WEBPROXY_DIR`: reachability,

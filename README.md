@@ -115,6 +115,8 @@ If you run a local gemini-web2api proxy as a fallback for when every Antigravity
 
 The proxy folder is `%LOCALAPPDATA%\gemini-web2api`, or `AGYSWAP_WEBPROXY_DIR` if you set it. Without that folder the section doesn't appear, and a database that can't be read gives one "stats unavailable" line. In JSON it is the `web_proxy` object, left out when there is no proxy.
 
+`agyswap run --via proxy` runs agy through that proxy for this terminal only: it reads the key from `api-key.txt` in the proxy folder, sets `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for the child, adds `"modelProvider":"gemini"` to `--settings` (merged into yours if you pass one), and drops the `-xhigh`, `-high`, `-medium` or `-low` suffix from `--model` (default `gemini-4-neon`). It first checks that `GET /v1/models` answers within 5 seconds and otherwise stops with an error; it never falls back silently. `--via auto` implies `--auto`: it picks an account as `--auto` does and uses the proxy only when no account has quota left, and if the proxy is unavailable it runs the start account anyway with one warning. `--via agy` is the default and changes nothing.
+
 ### Automatic switching
 
 `agyswap auto` is cswap 1.0.0's auto-switch loop, adapted to agy. It has the same strategies (`best`, `weekly-first`, `consume-first`, `priority-consume-first`, `next-available`), per-account and global thresholds, hysteresis, a cooldown between switches, and failover after several polls that can't read an account. Its state is kept on disk, so `agyswap auto --once` run from a scheduler behaves like the loop. It never switches to an account that a live `agyswap run` is using.

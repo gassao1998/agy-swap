@@ -119,6 +119,8 @@ Git Bash 會把開頭是 `/` 的參數（例如 `/usage`）改寫成 Windows 路
 
 代理資料夾預設是 `%LOCALAPPDATA%\gemini-web2api`，也可用 `AGYSWAP_WEBPROXY_DIR` 指定。找不到資料夾就不顯示這個區塊，資料庫讀不到時只顯示一行「stats unavailable」。JSON 裡是 `web_proxy` 物件，沒有代理時省略。
 
+`agyswap run --via proxy` 讓 agy 只在這個終端機經由這個代理執行：從代理資料夾的 `api-key.txt` 讀金鑰，替子行程設定 `GEMINI_API_KEY` 與 `GOOGLE_GEMINI_BASE_URL`，在 `--settings` 加上 `"modelProvider":"gemini"`（你自己傳了 `--settings` 就合併進去），並去掉 `--model` 結尾的 `-xhigh`、`-high`、`-medium`、`-low`（沒給 `--model` 時用 `gemini-4-neon`）。啟動前先確認 `GET /v1/models` 在 5 秒內有回應，沒有就報錯停下，不會默默改走別條路。`--via auto` 內含 `--auto`：照 `--auto` 的方式挑帳號，只有所有帳號都沒額度時才用代理；代理不能用時照舊跑起點帳號，並印一行警告。`--via agy` 是預設值，行為不變。
+
 ### 自動切換
 
 `agyswap auto` 是把 cswap 1.0.0 的自動切換迴圈改給 agy 用。策略一樣（`best`、`weekly-first`、`consume-first`、`priority-consume-first`、`next-available`），也有個別帳號與全域的門檻、遲滯、兩次切換之間的冷卻，以及連續幾次查不到額度就換帳號的備援。狀態存在磁碟上，所以從排程器跑 `agyswap auto --once`，行為跟常駐迴圈一樣。`auto` 不會換到 `agyswap run` 正在用的帳號。
