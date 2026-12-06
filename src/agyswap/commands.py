@@ -5,7 +5,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from agyswap import accounts, output, paths, procs
+from agyswap import accounts, output, paths, procs, webproxy
 from agyswap.errors import CredentialError
 from agyswap.fsutil import sha256_hex
 from agyswap.login import login_email, read_token_file, read_token_file_stat
@@ -113,6 +113,9 @@ def list_payload(ctx: Context, entries: dict[str, Entry], now: float) -> dict:
     lock = lockstep_warnings(ctx.data, entries)
     if lock:
         payload["lockstepUsageWarnings"] = lock
+    proxy = webproxy.collect(now)
+    if proxy:  # key omitted when no proxy is installed
+        payload["web_proxy"] = proxy
     return payload
 
 
@@ -205,6 +208,11 @@ def cmd_list(ctx: Context, *, json_output: bool = False, token_status: bool = Fa
         print(bolded("Running processes:"))
         for image, count in running.items():
             print(f"  {dimmed('●')} {muted(image)}  {dimmed(f'({count} running)')}")
+    proxy = webproxy.collect(now)
+    if proxy:
+        print()
+        for line in webproxy.lines(proxy, now):
+            print(line)
     return None
 
 

@@ -113,6 +113,12 @@ Git Bash 會把開頭是 `/` 的參數（例如 `/usage`）改寫成 Windows 路
 
 透過 SSH 登入時，那個登入工作階段讀不到認證管理員。這時 `list`、`status` 改從帳號資料夾查使用中帳號的額度，並標明沒檢查到全域登入。
 
+### 網頁代理用量（選用）
+
+如果你在本機跑 gemini-web2api 代理，用來在所有 Antigravity 帳號額度用完時備援，`list` 與 `list --json` 會多一個「Web proxy」區塊。Google 沒有公布 gemini.google.com 網頁版的剩餘額度，所以這個區塊只列代理在本機記下的資料：代理有沒有在跑（單純對它的連接埠做 TCP 連線）、各代理帳號的狀態、近 5 小時與 24 小時的請求數、各模型的次數（網頁版回報實際用的是另一個模型時一併列出，多半是額度不夠、Google 改用別的模型），以及最近一次額度錯誤。程式只讀代理 `config.json` 裡的 `host`、`port`、`db_path`，並以唯讀方式開啟它的 SQLite 資料庫，不會碰 cookie 或權杖。
+
+代理資料夾預設是 `%LOCALAPPDATA%\gemini-web2api`，也可用 `AGYSWAP_WEBPROXY_DIR` 指定。找不到資料夾就不顯示這個區塊，資料庫讀不到時只顯示一行「stats unavailable」。JSON 裡是 `web_proxy` 物件，沒有代理時省略。
+
 ### 自動切換
 
 `agyswap auto` 是把 cswap 1.0.0 的自動切換迴圈改給 agy 用。策略一樣（`best`、`weekly-first`、`consume-first`、`priority-consume-first`、`next-available`），也有個別帳號與全域的門檻、遲滯、兩次切換之間的冷卻，以及連續幾次查不到額度就換帳號的備援。狀態存在磁碟上，所以從排程器跑 `agyswap auto --once`，行為跟常駐迴圈一樣。`auto` 不會換到 `agyswap run` 正在用的帳號。
