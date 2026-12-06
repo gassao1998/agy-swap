@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 
-from agyswap import accounts, models, paths, procs, usage
+from agyswap import accounts, models, paths, procs, usage, webproxy
 from agyswap.credman import WinCred
 from agyswap.errors import AgyswapError, ConfigError
 from agyswap.fsutil import atomic_write_json, ensure_private_dir, file_lock, read_json
@@ -88,8 +88,8 @@ def lacks_model(record: dict, model: str | None, models_fetcher=None) -> bool:
     return ids is not None and model.lower() not in {i.lower() for i in ids}
 
 
-def pick_auto(ctx: Context, start: str, model: str | None, *, store, fetcher=None, models_fetcher=None) -> str:
-    """Start from start and walk the sequence; the first account whose model class has headroom wins. Usage comes from the shared cache and is
+def pick_auto(ctx: Context, start: str, model: str | None, *, store, fetcher=None, models_fetcher=None) -> tuple[str, bool]:
+    """Returns (account, whether one had quota; False means start runs anyway). Start from start and walk the sequence; the first account whose model class has headroom wins. Usage comes from the shared cache and is
     queried only when due, one account at a time and only as far as needed. When the call names a model, an account that does not offer it is
     skipped (the lists come from agy models, cached). When no account is left, start runs anyway."""
     data = ctx.data
@@ -118,12 +118,12 @@ def pick_auto(ctx: Context, start: str, model: str | None, *, store, fetcher=Non
             if num != start:
                 why = "does not offer it" if start_lacks else f"has no {class_label(model)} quota left"
                 _info(f"{label(data, start)} {why}; this run uses {label(data, num)}")
-            return num
+            return num, True
     if missing:
         _warn(f"no account that offers {model} has quota left; running {label(data, start)} anyway")
     else:
         _warn(f"no account has {class_label(model)} quota left; running {label(data, start)} anyway")
-    return start
+    return start, False
 
 
 # ---------- .run.pid ----------
@@ -200,7 +200,7 @@ def child_env(store, record: dict, num: str, data: dict) -> dict:
 
 
 def run(identifier: str | None, agy_args: list[str], *, auto: bool = False, require_session: bool = False,
-        share_history: bool | None = None, cwd: str | None = None, store=None, fetcher=None, launcher=None, models_fetcher=None) -> int:
+        share_history: bool | None = None, via: str = "agy", cwd: str | None = None, store=None, fetcher=None, launcher=None, models_fetcher=None) -> int:
     """Returns agy's exit code. Every notice goes to stderr."""
     store = store or WinCred()
     # Who is active comes from Credential Manager and the roster, never from USERPROFILE or HOME, so a run inside a run terminal resolves the same way (cswap #381, #515, #206)
@@ -209,13 +209,25 @@ def run(identifier: str | None, agy_args: list[str], *, auto: bool = False, requ
     if note:
         _warn(note)
     start = resolve_target(ctx, identifier, cwd or os.getcwd(), quiet=auto)
-    num = pick_auto(ctx, start, usage.model_id(agy_args), store=store, fetcher=fetcher, models_fetcher=models_fetcher) if auto else start
+    auto = auto or via == "auto"  # --via auto picks the account the way --auto does
+    num, found = (pick_auto(ctx, start, usage.model_id(agy_args), store=store, fetcher=fetcher, models_fetcher=models_fetcher)
+                  if auto else (start, True))
+    use_proxy = via == "proxy" or (via == "auto" and not found)
     data = ctx.data
     if require_session and num == ctx.active_number:
         raise ConfigError(f"{label(data, num)} is the active account (the global login); --require-session refuses to run it. "
                           "Switch the global login to another account first, or run agy directly")
     record = data["accounts"][num]
     env = child_env(store, record, num, data)
+    if use_proxy:
+        try:
+            agy_args, env, note = webproxy.prepare_run(agy_args, env)
+        except webproxy.ProxyUnavailable as e:
+            if via == "proxy":
+                raise
+            _warn(f"the web proxy is unavailable, running {label(data, num)} anyway: {e}")
+        else:
+            _info(note)
     wanted = share_history if share_history is not None else ctx.settings.get("run.shareHistory")
     if wanted:
         _info("sharing settings and chat history is not implemented yet (not verified safe yet); this run uses the account's own folder")
