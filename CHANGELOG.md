@@ -4,6 +4,10 @@
 
 ### Added
 
+- README "Google's terms" section: a bullet on the optional web proxy features. The proxy drives the consumer
+  gemini.google.com web app with browser session cookies, which may breach Google's terms and is a separate risk;
+  agyswap only reads the proxy's local statistics and points agy at it. The web proxy section links back to it.
+
 - `agyswap` package (`src/agyswap/`) following the command set, flags and `--json` fields of
   [claude-swap](https://github.com/realiti4/claude-swap) 1.0.0, adapted to Antigravity CLI (`agy`) on Windows.
 - `list` and `status`, with cswap-compatible `--json` output. Usage comes from `agy -p /usage`, cached and
