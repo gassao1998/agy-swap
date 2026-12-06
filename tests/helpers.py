@@ -176,7 +176,8 @@ class TempHome(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.home = Path(self._tmp.name)
-        env = mock.patch.dict(os.environ, {"AGYSWAP_HOME": str(self.home), "NO_COLOR": "1"})
+        env = mock.patch.dict(os.environ, {"AGYSWAP_HOME": str(self.home), "NO_COLOR": "1",
+                                                "AGYSWAP_WEBPROXY_DIR": str(self.home / "no-web-proxy")})
         env.start()
         self.addCleanup(env.stop)
         acl = mock.patch("agyswap.fsutil.restrict_to_current_user", return_value=True)

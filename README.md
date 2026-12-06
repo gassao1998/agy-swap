@@ -109,6 +109,12 @@ Quota comes from agy's own `/usage`, which takes a couple of seconds per account
 
 Over SSH, Credential Manager can't be read from that logon session. `list` and `status` then read the active account's usage through its account folder and mark the row as unchecked.
 
+### Web proxy usage (optional)
+
+If you run a local gemini-web2api proxy as a fallback for when every Antigravity account is out of quota, `list` and `list --json` add a "Web proxy" section. Google does not publish the remaining quota of the gemini.google.com web app, so the section shows what the proxy recorded locally: whether it is running (a plain TCP connect to its port), each proxy account's status, request counts for the last 5 and 24 hours, counts by requested model (plus the model the web app reports it actually served, when that is a different model: a sign that Google fell back for lack of quota), and the latest limit error. It reads only `host`, `port` and `db_path` from the proxy's `config.json` and opens its SQLite database read-only, never touching cookies or tokens.
+
+The proxy folder is `%LOCALAPPDATA%\gemini-web2api`, or `AGYSWAP_WEBPROXY_DIR` if you set it. Without that folder the section doesn't appear, and a database that can't be read gives one "stats unavailable" line. In JSON it is the `web_proxy` object, left out when there is no proxy.
+
 ### Automatic switching
 
 `agyswap auto` is cswap 1.0.0's auto-switch loop, adapted to agy. It has the same strategies (`best`, `weekly-first`, `consume-first`, `priority-consume-first`, `next-available`), per-account and global thresholds, hysteresis, a cooldown between switches, and failover after several polls that can't read an account. Its state is kept on disk, so `agyswap auto --once` run from a scheduler behaves like the loop. It never switches to an account that a live `agyswap run` is using.

@@ -28,6 +28,11 @@
   next account that has some. It reads the shared usage cache and queries only accounts that are due, one at a
   time; it never switches globally.
 - `map <num|email|alias> [PATH]`, `map` (list) and `unmap [PATH]`.
+- `list` and `list --json` show an optional "Web proxy" section (`web_proxy` in JSON, omitted when absent) for a
+  local gemini-web2api proxy found in `%LOCALAPPDATA%\gemini-web2api` or `AGYSWAP_WEBPROXY_DIR`: reachability,
+  proxy accounts (an account's last error only when its last use failed), request counts for 5 h and 24 h, counts
+  by requested model with the model actually served when it differs (Google's fallback), and the latest limit error, read from its
+  SQLite database read-only. Google publishes no remaining quota for the web app, so these are local counts only.
 - `auto` (`--once`, `--json`, `--dry-run`, `--interval`, `--threshold`, `--weekly-threshold`, `--cooldown`,
   `--model`, `--strategy`, `--include-api-key-accounts`), following cswap 1.0.0's auto-switch engine: each window
   is judged against its own switch line (per-account thresholds govern both leaving and landing), a target must
