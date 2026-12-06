@@ -22,6 +22,7 @@ Where agyswap stands:
 - `run` wraps agy by definition, and so does any coding agent that calls agyswap.
 - agyswap reads the OAuth login that agy caches, checks its `id_token_email`, keeps a copy in the account folder and hands it back to the official agy. It never calls Google's servers itself. A Google staff answer from September allows scripts to call the unmodified agy, but rules out extracting, proxying or reusing its cached credentials ([forum](https://discuss.ai.google.dev/t/185992)), and agyswap does read and move them. A reply from November says another vendor's coding agent launching `agy -p` is not supported under a personal plan ([forum](https://discuss.ai.google.dev/t/201688)).
 - Switching by hand between accounts you own and pay for was called fine in a July staff answer ([forum](https://discuss.ai.google.dev/t/174378)) and in an October reply ([forum](https://discuss.ai.google.dev/t/190436)).
+- The optional web proxy features (the Web proxy section of `list`, and `run --via proxy|auto`) assume you run a local gemini-web2api proxy, which uses your browser's Google session cookies to reach the gemini.google.com web app and spend its quota. Driving the consumer web app this way may breach Google's terms ([terms](https://policies.google.com/terms)), a risk separate from everything above that you take on yourself. agyswap only reads the proxy's local statistics and points agy at it; it never touches the cookies.
 
 Accounts have been banned before. After the February 2026 wave, Google added a form that lifts a first ban; a second violation means a permanent ban ([forum](https://discuss.ai.google.dev/t/131424)). Google's general terms also allow it to suspend your access or delete your Google Account if you materially or repeatedly breach service-specific terms ([terms](https://policies.google.com/terms)).
 
@@ -110,6 +111,8 @@ Quota comes from agy's own `/usage`, which takes a couple of seconds per account
 Over SSH, Credential Manager can't be read from that logon session. `list` and `status` then read the active account's usage through its account folder and mark the row as unchecked.
 
 ### Web proxy usage (optional)
+
+Read [Google's terms](#googles-terms) first: the web proxy route carries its own risk.
 
 If you run a local gemini-web2api proxy as a fallback for when every Antigravity account is out of quota, `list` and `list --json` add a "Web proxy" section. Google does not publish the remaining quota of the gemini.google.com web app, so the section shows what the proxy recorded locally: whether it is running (a plain TCP connect to its port), each proxy account's status, request counts for the last 5 and 24 hours, counts by requested model (plus the model the web app reports it actually served, when that is a different model: a sign that Google fell back for lack of quota), and the latest limit error. It reads only `host`, `port` and `db_path` from the proxy's `config.json` and opens its SQLite database read-only, never touching cookies or tokens.
 

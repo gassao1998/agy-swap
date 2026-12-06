@@ -22,6 +22,7 @@ agyswap 碰到的地方：
 - `run` 照字面就是包住 agy 的第三方程式，被其他 coding agent 呼叫也算。
 - agyswap 會讀 agy 快取的 OAuth 登入：核對 `id_token_email`、在帳號資料夾存一份，再交回官方的 agy，自己不連 Google 的伺服器。Google 人員 9 月在論壇回答，腳本呼叫未經修改的 agy 可以，但不能擷取、轉交或重複使用它快取的憑證（[論壇](https://discuss.ai.google.dev/t/185992)）；agyswap 確實會讀取、搬動這些憑證。11 月的一則回覆則說，別家的 coding agent 啟動 `agy -p`，個人方案不支援（[論壇](https://discuss.ai.google.dev/t/201688)）。
 - 自己擁有、自己付費的帳號手動切換：7 月 Google 人員的回答說不算違反（[論壇](https://discuss.ai.google.dev/t/174378)），10 月另一則回覆也說可以（[論壇](https://discuss.ai.google.dev/t/190436)）。
+- 選用的網頁代理功能（`list` 的 Web proxy 區塊，以及 `run --via proxy|auto`）假設你在本機跑 gemini-web2api 代理：它拿瀏覽器的 Google 登入 cookie 連上 gemini.google.com 網頁版，吃網頁版的額度。這樣自動化使用消費者網頁版，可能違反 Google 的條款（[條款](https://policies.google.com/terms)），這個風險跟上面幾項分開算，由你自己承擔。agyswap 只讀代理在本機的統計、把 agy 指過去，不碰 cookie。
 
 真的有人被停過。2026 年 2 月那一波之後，Google 開了申訴表單，第一次可以解除，再犯就永久停用（[論壇](https://discuss.ai.google.dev/t/131424)）。Google 的服務條款也保留權利，嚴重或重複違反服務專屬條款時，可以停止你使用服務，或刪除整個 Google 帳號（[條款](https://policies.google.com/terms)）。
 
@@ -114,6 +115,8 @@ Git Bash 會把開頭是 `/` 的參數（例如 `/usage`）改寫成 Windows 路
 透過 SSH 登入時，那個登入工作階段讀不到認證管理員。這時 `list`、`status` 改從帳號資料夾查使用中帳號的額度，並標明沒檢查到全域登入。
 
 ### 網頁代理用量（選用）
+
+用之前先讀〈[Google 的條款](#google-的條款)〉那節，網頁代理這條路有它自己的風險。
 
 如果你在本機跑 gemini-web2api 代理，用來在所有 Antigravity 帳號額度用完時備援，`list` 與 `list --json` 會多一個「Web proxy」區塊。Google 沒有公布 gemini.google.com 網頁版的剩餘額度，所以這個區塊只列代理在本機記下的資料：代理有沒有在跑（單純對它的連接埠做 TCP 連線）、各代理帳號的狀態、近 5 小時與 24 小時的請求數、各模型的次數（網頁版回報實際用的是另一個模型時一併列出，多半是額度不夠、Google 改用別的模型），以及最近一次額度錯誤。程式只讀代理 `config.json` 裡的 `host`、`port`、`db_path`，並以唯讀方式開啟它的 SQLite 資料庫，不會碰 cookie 或權杖。
 
