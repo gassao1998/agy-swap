@@ -10,7 +10,7 @@ The commands, flags, `--json` fields and settings keys follow [claude-swap](http
 
 Alpha (1.0.0a1), Windows only. The switching code is covered by offline tests that never touch the real Credential Manager. Global switches have also been run against the real one.
 
-Two things are still unverified. Nobody has checked whether the Antigravity App picks up a switch. `add-token` passes a Gemini API key to `agy` as `GEMINI_API_KEY`, and it is not known yet whether `agy` honours it; a forum reply says agy also needs `modelProvider` set to `gemini`, which hasn't been tested either.
+One thing is still unverified. `add-token` passes a Gemini API key to `agy` as `GEMINI_API_KEY`, and it is not known yet whether `agy` honours it; a forum reply says agy also needs `modelProvider` set to `gemini`, which hasn't been tested either.
 
 ## Google's terms
 
@@ -96,7 +96,7 @@ Keys: `s` switch (`b` picks the best account), `w` watch, `g` auto-switch page, 
 
 ### Global switch
 
-`agy` keeps its login in Windows Credential Manager, in the generic credential `gemini:antigravity`. `agyswap switch` replaces that entry, so every `agy` started afterwards uses the new account. The Antigravity App is expected to read the same entry, but that is untested.
+`agy` keeps its login in Windows Credential Manager, in the generic credential `gemini:antigravity`. `agyswap switch` replaces that entry, so every `agy` started afterwards uses the new account. The Antigravity App keeps its own login: version 1.107.0 started signed out while this entry held a valid login, so a switch doesn't change the App's account. Whether signing in to the App also writes this entry hasn't been checked.
 
 Before writing, the switch backs up the current entry and reads the backup back. The outgoing login, which agy may have refreshed, is saved to its account folder only when its `id_token_email` matches that account. Then the new login is written and read back, and the backup is restored if anything doesn't match. An unfinished switch leaves `pending_switch.json`, and later commands warn about it. When the outgoing login can't be saved (an unmanaged login, `--force`, a failed restore), its backup goes to `backup\unsaved-<utc>.bin`, which later switches don't overwrite.
 
