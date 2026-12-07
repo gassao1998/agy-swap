@@ -175,6 +175,9 @@
 
 ### Fixed
 
+- README: the Antigravity App keeps its own login. Version 1.107.0 started signed out while `gemini:antigravity`
+  held a valid login, so a global switch doesn't change the App's account. Whether signing in to the App also writes
+  that entry is still unchecked.
 - When Credential Manager cannot be read in the current logon session (over SSH), `list` and `status` read the
   active account's usage through its account folder copy, isolated as `run` does, instead of showing none. The
   row carries `globalLoginUnchecked: true` (text output: a note) and nothing is written to Credential Manager or

@@ -10,7 +10,7 @@ agyswap 讓 Windows 上的 Antigravity CLI（`agy`）同時記住幾個 Google �
 
 Alpha 版（1.0.0a1），只支援 Windows。切換的程式有離線測試把關，測試碰不到真的認證管理員。全域切換也在真的認證管理員上跑過。
 
-Antigravity App 會不會跟著切換換帳號，目前沒人測過。`add-token` 把 Gemini API key 當成 `GEMINI_API_KEY` 交給 `agy`，`agy` 認不認這個變數也還不知道；論壇有回覆說還要把 `modelProvider` 設成 `gemini`，這點也沒實測過。
+`add-token` 把 Gemini API key 當成 `GEMINI_API_KEY` 交給 `agy`，`agy` 認不認這個變數也還不知道；論壇有回覆說還要把 `modelProvider` 設成 `gemini`，這點也沒實測過。
 
 ## Google 的條款
 
@@ -96,7 +96,7 @@ Git Bash 會把開頭是 `/` 的參數（例如 `/usage`）改寫成 Windows 路
 
 ### 全域切換
 
-`agy` 把登入存在 Windows 認證管理員的一般認證 `gemini:antigravity`。`agyswap switch` 換掉這一筆，之後新開的 `agy` 都用新帳號。Antigravity App 應該也讀同一筆，不過還沒測過。
+`agy` 把登入存在 Windows 認證管理員的一般認證 `gemini:antigravity`。`agyswap switch` 換掉這一筆，之後新開的 `agy` 都用新帳號。Antigravity App 的登入另外存：這一筆存著有效登入時，1.107.0 版的 App 開起來仍是未登入，所以切換不會換掉 App 的帳號。在 App 裡登入會不會也寫進這一筆，還沒查。
 
 寫入前，切換會先備份目前那筆登入，並把備份讀回來核對。agy 可能已經替要換下來的登入換發過新權杖。這份登入的 `id_token_email` 跟帳號對得上，才會存回該帳號的資料夾。接著寫入新登入、讀回核對，有任何不符就還原備份。切換沒做完會留下 `pending_switch.json`，之後的指令會提醒。
 
